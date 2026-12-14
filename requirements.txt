@@ -1,0 +1,10 @@
+# Python 3.11 only. Tested combo for MediaPipe Tasks API.
+opencv-python==4.10.0.84
+mediapipe==0.10.14
+numpy==1.26.4
+scipy==1.13.1
+pydantic==2.9.2
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+websockets==13.1
+sounddevice==0.5.0

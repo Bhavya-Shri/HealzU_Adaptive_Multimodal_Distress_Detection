@@ -16,7 +16,8 @@ env/
 !.env.example
 
 # Datasets and model weights
-data/
+# raw recordings (video/audio) never go to git; per-second feature CSV/JSONL do
+data/raw/
 datasets/
 *.pt
 *.pth
@@ -38,3 +39,10 @@ Thumbs.db
 
 *.csv
 *.task
+
+*.mp4
+*.avi
+*.wav
+*.tflite
+!data/**/*.csv
+!data/**/*.jsonl
