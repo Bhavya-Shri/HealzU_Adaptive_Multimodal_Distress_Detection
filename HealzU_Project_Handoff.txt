@@ -1,0 +1,255 @@
+HEALZU — PROJECT HANDOFF / CURRENT STATUS Adaptive Multimodal Distress
+Detection Updated: 14 December 2026
+
+PURPOSE This file records what has been completed so far, what is
+currently working, and the next phases for the team. It is a development
+handoff, not a claim that the system already detects clinical distress.
+HealzU is a prototype intended to support caregiver awareness; it is not
+a diagnostic tool.
+
+IMPORTANT PROJECT RULES - Build and test the software pipeline first;
+integrate physical hardware at the venue / integration stage. - Use the
+shared Observation schema as the contract between AI, backend, fusion,
+and frontend. - The mock emitter is temporary scaffolding. Replace
+simulated values with real model/sensor observations as each modality
+becomes available. - Do not describe mock values as real predictions or
+sensor readings. - TMP117 temperature sensing is NOT part of the current
+hardware plan. Do not add temp_c to the schema, mock data, frontend, or
+architecture. - Keep every modality optional so the demo can continue if
+a camera, microphone, or sensor is unavailable. - Use quality indicators
+and baseline-relative deviations; avoid claiming clinical accuracy
+without suitable labelled clinical data.
+
+1.  WORK COMPLETED
+
+Development environment - Windows + VS Code + Git Bash. - Python 3.12
+virtual environment created in the project as .venv. - Dependencies
+installed successfully from requirements.txt. - MediaPipe, OpenCV,
+NumPy, SciPy, FastAPI, and related dependencies import successfully. -
+Face Landmarker and Pose Landmarker Lite model files downloaded using
+scripts/download_models.py.
+
+Camera input - scripts/cam_test.py was run successfully. - source.py
+FrameSource webcam reader was tested. - Webcam capture was observed at
+approximately 30 FPS with low frame age. - This verifies camera capture
+only; it does NOT yet verify face or pose inference.
+
+Shared data contract - schema.py defines the versioned Observation
+structure. - Current schema version observed in the latest /latest
+response: 1.1. - Observation supports optional face, pose, audio,
+movement, vitals, and fusion sections. - Temperature field has been
+removed. - Movement includes intensity_z, jerk_z, and source (camera or
+imu).
+
+Mock backend / API - mock_emitter.py creates schema-valid simulated
+Observations. - FastAPI server starts with: uvicorn mock_emitter:app
+–port 8000 - GET http://localhost:8000/health responds successfully. -
+GET http://localhost:8000/latest responds with HTTP 200 and valid
+Observation JSON. - WebSocket ws://localhost:8000/ws was tested with an
+online WebSocket tester. - The WebSocket connected and received repeated
+messages. - GET / returning 404 is expected because no root route is
+defined. - Mock values are simulated only; they are not real AI
+predictions or hardware readings.
+
+2.  CURRENT STATUS — WHAT IS NOT DONE YET
+
+-   Actual MediaPipe Face Landmarker inference is not yet integrated
+    into the observation pipeline.
+-   Actual MediaPipe Pose Landmarker inference is not yet integrated.
+-   Face features and pose features are currently simulated by
+    mock_emitter.py.
+-   Audio classification is not integrated.
+-   Actual MAX30102 vitals acquisition is not integrated.
+-   Actual MPU6050 IMU acquisition is not integrated.
+-   Fusion logic is not yet validated with real modality outputs.
+-   Frontend dashboard integration is not yet verified.
+-   End-to-end testing with physical hardware is still pending.
+
+3.  TEAM WORKSTREAMS
+
+AI/ML — Face 1. Open the webcam through the existing FrameSource in
+source.py. 2. Load the downloaded Face Landmarker model. 3. Run
+inference on incoming frames. 4. Extract the required landmarks /
+blendshape values. 5. Convert these into the agreed face fields in
+schema.py (for example, brow, eye, mouth, and head-pose cues). 6. Add a
+face quality score. If the face is missing, occluded, or poorly lit,
+mark the modality unavailable or low quality rather than inventing
+values. 7. Compare features with an individual’s calibration baseline
+and calculate baseline-relative deviations. 8. Test with different
+lighting, camera distances, expressions, and head positions. NOTE:
+Blendshapes are facial movement cues, not direct clinical pain
+measurements.
+
+AI/ML — Pose / Camera Movement 1. Load the downloaded Pose Landmarker
+Lite model. 2. Run inference on webcam frames. 3. Extract body landmarks
+and track them over time. 4. Calculate agreed features such as
+limb_speed_z, jerk_z, hand_face_z, and posture_shift_z. 5. Add pose
+quality checks for visibility, occlusion, and camera framing. 6. Test
+seated, standing, and reclined positions. A blanket or poor camera angle
+may hide landmarks. 7. Use the schema’s Pose structure and keep values
+baseline-relative where applicable.
+
+Audio 1. Capture microphone input and verify the audio stream
+independently. 2. Implement audio event detection for the agreed event
+categories (for example, none, moan, whimper, cry, cough, speech). 3.
+Return event confidence and optional audio level in the Audio schema. 4.
+Distinguish non-speech vocal events from speech transcription;
+transcription alone does not classify distress sounds. 5. Include an
+audio quality / availability strategy and test background noise. 6. Do
+not treat a detected sound as proof of distress.
+
+Vitals — MAX30102 1. Establish communication with the MAX30102 and
+verify raw PPG readings. 2. Implement signal-quality checks before
+calculating BPM / SpO2. 3. Return bpm, bpm_delta, optional spo2, and
+quality using the Vitals schema. 4. Establish a baseline before
+calculating deviations. 5. Test motion artefacts and unreliable
+readings; mark poor-quality data instead of trusting it.
+
+Movement — MPU6050 1. Verify I2C communication with the MPU6050. 2. Read
+accelerometer and gyroscope data. 3. Filter / smooth readings and
+calculate movement intensity and jerk features. 4. Return the Movement
+structure with source=“imu”. 5. Keep camera-derived pose movement and
+IMU-derived movement distinguishable.
+
+Backend / Integration 1. Keep schema.py as the shared contract;
+coordinate schema changes with all team members. 2. Replace mock
+modality values incrementally with real outputs, without breaking the
+Observation shape. 3. Keep the WebSocket endpoint streaming one
+Observation JSON per tick. 4. Add robust handling for unavailable
+modalities, stale readings, and sensor/model errors. 5. Keep timestamps
+consistent and use the agreed epoch timestamp convention. 6. Test REST
+and WebSocket after every integration change.
+
+Frontend / Dashboard 1. Build against the current Observation JSON
+contract while AI/backend work proceeds. 2. Connect to
+ws://localhost:8000/ws during local development. 3. Display modality
+availability and quality, calibration status, fusion state, score, and
+reasons. 4. Clearly label simulated/demo data while the mock emitter is
+in use. 5. Handle missing modality sections gracefully. 6. Replace mock
+connection/configuration with the integrated backend endpoint when
+ready.
+
+Fusion / Data 1. Start with transparent rules or a simple
+baseline-relative approach; do not overfit to tiny or synthetic
+datasets. 2. Use individual calibration baselines and modality quality.
+3. Require sustained evidence and corroboration across modalities before
+escalating states. 4. Add hysteresis / cooldown so the state does not
+flicker rapidly. 5. Record why a state was produced so the dashboard can
+explain it. 6. Treat scripted demo scenarios as software tests, not
+clinical ground truth. 7. If training a model, split by participant
+rather than randomly splitting overlapping windows from the same
+participant. 8. Gemini may summarize structured observations; it should
+not invent measurements or diagnose. 9. ElevenLabs may be used for
+spoken caregiver-facing alerts, with appropriate wording and user
+control.
+
+4.  RECOMMENDED NEXT PHASES
+
+PHASE 1 — REAL FACE INFERENCE - Implement Face Landmarker inference
+using the existing webcam source and downloaded model. - Confirm that
+landmarks / blendshapes update live. - Map outputs to the Face schema
+and add quality gating. - Save a short test log or screenshots and
+document known limitations. EXIT CHECK: Real webcam frames produce
+changing, valid Face observations; no mock face values are used in that
+test.
+
+PHASE 2 — REAL POSE INFERENCE - Implement Pose Landmarker inference
+using the same camera source where practical. - Calculate the agreed
+temporal movement and posture features. - Add visibility / occlusion
+quality checks. - Test multiple body positions and camera angles. EXIT
+CHECK: Real frames produce valid Pose observations and low-visibility
+cases are handled safely.
+
+PHASE 3 — AUDIO AND VITALS / IMU INPUTS - Implement microphone event
+detection. - Bring up MAX30102 and MPU6050 independently. - Validate raw
+readings, signal quality, and feature extraction before connecting to
+fusion. - Keep hardware adapters modular so laptop / replayed data can
+stand in during development. EXIT CHECK: Each available modality can
+produce a schema-valid section, and unavailable modalities are
+represented honestly.
+
+PHASE 4 — BASELINE CALIBRATION AND FUSION - Implement a calibration
+window for each participant. - Calculate robust baseline statistics (for
+example median and MAD) and deviations. - Integrate quality-aware fusion
+with sustained-state logic and explainable reasons. - Test calm, watch,
+alert, missing-sensor, noisy-sensor, and recovery scenarios. EXIT CHECK:
+Fusion reacts predictably to test inputs, avoids rapid state flicker,
+and reports which modalities contributed.
+
+PHASE 5 — FRONTEND + BACKEND INTEGRATION - Connect the dashboard to the
+live WebSocket. - Verify live updates, state changes, quality
+indicators, and missing-modality handling. - Add caregiver confirmation
+/ dismissal interactions if required. - Confirm all team members use the
+same schema version and endpoint contract. EXIT CHECK: Dashboard updates
+from a single integrated Observation stream without manual refresh.
+
+PHASE 6 — HARDWARE INTEGRATION - Connect ESP32-CAM / camera, MAX9814
+microphone, MAX30102, and MPU6050 according to the final hardware
+plan. - Verify power, wiring, I2C addresses, sampling, and
+serial/network transport. - Compare hardware observations with
+laptop/replay fallbacks. - Test each sensor independently before full
+integration. EXIT CHECK: Each connected device provides stable readings
+and failures do not crash the full application.
+
+PHASE 7 — END-TO-END TESTING AND HACKATHON DEMO - Run a complete
+scenario from input capture to feature extraction, fusion, WebSocket,
+and dashboard. - Prepare a fallback mode using webcam, microphone,
+replayed data, or clearly labelled mock values if hardware fails. - Test
+network loss, camera loss, poor lighting, occlusion, noisy audio, and
+sensor disconnects. - Prepare a short demo script and clearly state
+prototype limitations. EXIT CHECK: The demo is repeatable,
+understandable, and does not present simulated or unvalidated outputs as
+clinical conclusions.
+
+5.  SHARED INTEGRATION RULES
+
+-   Do not independently rename schema fields. Discuss changes with the
+    team first.
+-   Keep schema version aligned across branches and notify
+    frontend/backend/fusion members when it changes.
+-   Do not add TMP117 or temperature fields.
+-   Do not make a modality mandatory; missing data must be handled.
+-   Keep mock data clearly labelled and remove it from the real
+    inference path when the relevant modality is integrated.
+-   Use Git branches or coordinate commits to avoid overwriting one
+    another.
+-   Commit working, testable increments and include setup instructions
+    when adding dependencies.
+-   Never commit .venv, pycache, local secrets, or machine-specific
+    files.
+-   Check model-file size and GitHub repository limits before committing
+    downloaded model assets. If models are excluded, document the
+    download command.
+
+6.  CURRENT LOCAL COMMANDS
+
+Activate environment in Git Bash: source .venv/Scripts/activate
+
+Install dependencies: pip install -r requirements.txt
+
+Download model files: python scripts/download_models.py
+
+Test camera capture: python scripts/cam_test.py
+
+Run mock backend: uvicorn mock_emitter:app –port 8000
+
+Test endpoints: http://localhost:8000/health
+http://localhost:8000/latest ws://localhost:8000/ws
+
+7.  GIT PUSH CHECKLIST
+
+Before committing: 1. Confirm you are in the project root. 2. Run: git
+status 3. Check that .venv/ and pycache/ are ignored. 4. Check whether
+downloaded model files should be committed or downloaded by each
+teammate using scripts/download_models.py. 5. Do not commit secrets, API
+keys, or personal machine paths. 6. Review the changed files before
+staging.
+
+Suggested commit: git add . git status git commit -m “Set up project
+environment and mock observation streaming” git push origin main
+
+If your team uses a different default branch, push to that branch
+instead. If the repository was cloned from GitHub, confirm the remote
+with: git remote -v
+
+END OF HANDOFF

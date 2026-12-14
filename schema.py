@@ -12,7 +12,7 @@ Rules:
 from typing import Optional, Literal, Dict, List
 from pydantic import BaseModel, Field
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
 
 
 class Face(BaseModel):
@@ -26,7 +26,7 @@ class Face(BaseModel):
     brow_lower: float = 0.0                       # raw 0-1 blendshape, kept for the debug overlay
     eye_squeeze: float = 0.0                      # raw 0-1 blendshape
     quality: float = Field(ge=0, le=1)            # valid-frame ratio in window
-    contributors: Dict[str, float] = {}           # top z-scores, e.g. {"au4": 3.1, "au67": 2.4}
+    contributors: Dict[str, float] = Field(default_factory=dict)          # top z-scores, e.g. {"au4": 3.1, "au67": 2.4}
 
 
 class Pose(BaseModel):
@@ -35,7 +35,7 @@ class Pose(BaseModel):
     hand_face_z: float                            # negative = hand closer to face than usual (guarding)
     posture_shift_z: float
     quality: float = Field(ge=0, le=1)
-    contributors: Dict[str, float] = {}
+    contributors: Dict[str, float] = Field(default_factory=dict)
 
 
 class Audio(BaseModel):
@@ -54,14 +54,13 @@ class Vitals(BaseModel):
     bpm: float
     bpm_delta: float                              # vs patient baseline
     spo2: Optional[float] = None                  # unreliable on MAX30102, label as such in UI
-    temp_c: Optional[float] = None
     quality: float = Field(ge=0, le=1)
 
 
 class Fusion(BaseModel):
     state: Literal["calibrating", "calm", "watch", "alert"]
     score: float = Field(ge=0, le=100)
-    reasons: List[str] = []                       # human-readable: "brow +3.1σ for 8 s"
+    reasons: List[str] = Field(default_factory=list)                # human-readable: "brow +3.1σ for 8 s"
     source: Literal["rules", "adaption", "mock"] = "rules"
     confidence: Optional[float] = None
 
