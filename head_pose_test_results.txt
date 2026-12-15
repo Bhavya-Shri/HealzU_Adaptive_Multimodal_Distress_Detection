@@ -1,0 +1,30 @@
+
+TURN LEFT
+yaw: 9.92 degrees
+pitch: -6.17 degrees
+roll: 0.19 degrees
+
+TURN RIGHT
+yaw: -16.02 degrees
+pitch: -12.44 degrees
+roll: 8.60 degrees
+
+LOOK UP
+yaw: -8.25 degrees
+pitch: -36.72 degrees
+roll: 2.50 degrees
+
+LOOK DOWN
+yaw: -2.71 degrees
+pitch: 2.79 degrees
+roll: 0.56 degrees
+
+TILT LEFT
+yaw: -4.46 degrees
+pitch: -3.85 degrees
+roll: -20.08 degrees
+
+TILT RIGHT
+yaw: -4.54 degrees
+pitch: -8.61 degrees
+roll: 8.90 degrees
